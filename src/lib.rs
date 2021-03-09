@@ -641,42 +641,172 @@ impl<V, E> LikelyResult for Result<V, E> {
 }
 
 #[cfg(feature = "check_assembly")]
+/// # How to check the resulting assembly.
+///
+/// The compiler will place the branch that is the 
+/// most likely just branching instruction that depend
+/// on the condition
+/// 
+/// To look at the assembly:
+///
+/// ```sh
+/// cargo rustc --release --lib --features check_assembly -- --emit=asm
+/// cat target/release/deps/*.s | c++filt > readme.S
+/// vim readme.S
+///  ```
+///
+/// # Conclusion
+///
+/// - Macros and likely unlikely functions provided by this crate works
+/// - `#[cold]` attribute may inform the compiler about the likelihood of
+/// a branch if and only if the function is not inlined by the compiler. To
+/// ensure that the cold attribute actualy works, the function must be attributed with
+/// `#[inline(never)]`.
 pub mod check_assembly {
     extern "C" {
         fn func1(_:u32,_:u32) -> u32;
         fn func2(_:u32,_:u32) -> u32;
+
+        #[cold]
+        fn ext_func_cold(_:u32,_:u32) -> u32;
+        fn ext_func_hot(_:u32,_:u32) -> u32;
     }
-    
+
+    #[cold]
+    fn inlinable_func_cold(a:u32,b:u32) -> u32 {
+       unsafe{func1(a,b) }
+    }
+    fn inlinable_func_hot_a(a:u32,b:u32) -> u32 {
+       unsafe{func2(a,b) }
+    }
+
+    #[cold]
     #[inline(never)]
-    pub fn my_function1(a:u32,b:u32,c:u32) -> u32 {
+    fn inline_never_func_cold(a:u32,b:u32) -> u32 {
+       unsafe{func1(a,b) }
+    }
+    #[inline(never)]
+    fn inline_never_func_hot(a:u32,b:u32) -> u32 {
+       unsafe{func2(a,b) }
+    }
+   
+    #[inline(never)]
+    pub fn check_if_likely_1(a:u32,b:u32,c:u32) -> u32 {
         if_likely!( a<b =>  {
-            unsafe{func1(a,b)}
+            unsafe{func1(a,b)}//non jumping branch => Ok
         } else {
             unsafe{func2(b,c)}
         })
     }
     #[inline(never)]
-    pub fn my_function2(a:u32, b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_2(a:u32,b:u32,c:u32) -> u32 {
+        if_likely!( a<b =>  {
+            unsafe{func2(b,c)}//non jumping branch => Ok
+        } else {
+            unsafe{func1(a,b)}
+        })
+    }
+    #[inline(never)]
+    pub fn check_if_unlikely_2(a:u32, b:u32,c:u32) -> u32 {
         if_unlikely!( a<b =>  {
             unsafe{func1(a,b)}
         } else {
-            unsafe{func2(b,c)}
+            unsafe{func2(b,c)}//non jumping branch => Ok
         })
     }
     #[inline(never)]
-    pub fn my_function3(a:Option<u32>,b:u32,c:u32) -> u32 {
+    pub fn check_if_unlikely_1(a:u32, b:u32,c:u32) -> u32 {
+        if_unlikely!( a<b =>  {
+            unsafe{func2(b,c)}
+        } else {
+            unsafe{func1(a,b)}//non jumping branch => Ok
+        })
+    }
+    #[inline(never)]
+    pub fn check_if_likely_let_1(a:Option<u32>,b:u32,c:u32) -> u32 {
         if_likely!( let Some(_a) = a =>  {
-            unsafe{func1(_a,b)}
+            unsafe{func1(_a,b)}//non jumping branch => Ok
         } else {
             unsafe{func2(b,c)}
         })
     }
     #[inline(never)]
-    pub fn my_function4(a:Option<u32>, b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_let_2(a:Option<u32>,b:u32,c:u32) -> u32 {
+        if_likely!( let Some(_a) = a =>  {
+            unsafe{func2(_a,b)}//non jumping branch => Ok
+        } else {
+            unsafe{func1(b,c)}
+        })
+    }
+    #[inline(never)]
+    pub fn check_if_unlikely_let_2(a:Option<u32>, b:u32,c:u32) -> u32 {
         if_unlikely!( let Some(_a) = a =>  {
             unsafe{func1(_a,b)}
         } else {
-            unsafe{func2(b,c)}
+            unsafe{func2(b,c)}//non jumping branch => Ok
         })
+    }
+    #[inline(never)]
+    pub fn check_if_unlikely_let_1(a:Option<u32>, b:u32,c:u32) -> u32 {
+        if_unlikely!( let Some(_a) = a =>  {
+            unsafe{func2(_a,b)}
+        } else {
+            unsafe{func1(b,c)}//non jumping branch => Ok
+        })
+    }
+
+    //Here it looks like cold may work ...
+    #[inline(never)]
+    pub fn check_ext_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
+        if a<b  {
+            unsafe{ext_func_cold(a,b)}
+        } else {
+            unsafe{ext_func_hot(b,c)}//non jumping branch => Ok
+        }
+    }
+    //Here it looks like cold may work ...
+    #[inline(never)]
+    pub fn check_ext_func_cold_2(a:u32,b:u32,c:u32) ->u32 {
+        if a<b  {
+            unsafe{ext_func_hot(b,c)}//non jumping branch => Ok
+        } else {
+            unsafe{ext_func_cold(a,b)}
+        }
+    }
+
+    // but coldness is not preserved if the fonctions is inlined
+    #[inline(never)]
+    pub fn check_inlinable_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
+        if a<b  {
+            inlinable_func_cold(a,b)//non jumping branch => NOT OK
+        } else {
+            inlinable_func_hot_a(b,c)
+        }
+    }
+    #[inline(never)]
+    pub fn check_inlinable_func_cold_2(a:u32,b:u32,c:u32) -> u32{
+        if a<b  {
+            inlinable_func_hot_a(b,c)//non jumping branch => Ok
+        } else {
+            inlinable_func_cold(a,b)
+        }
+    }
+
+    // coldness only work for non inlined functions
+    #[inline(never)]
+    pub fn check_non_inlinable_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
+        if a<b  {
+            inline_never_func_cold(a,b)
+        } else {
+            inline_never_func_hot(b,c)//non jumping branch => Ok
+        }
+    }
+    #[inline(never)]
+    pub fn check_non_inlinable_func_cold_2(a:u32,b:u32,c:u32) -> u32{
+        if a<b  {
+            inline_never_func_hot(b,c)//non jumping branch => Ok
+        } else {
+            inline_never_func_cold(a,b)
+        }
     }
 }
