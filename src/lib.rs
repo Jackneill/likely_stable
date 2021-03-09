@@ -297,6 +297,7 @@ macro_rules! if_unlikely {
 }
 
 impl LikelyBool for bool {
+    #[inline]
     fn then_likely<T, F: FnOnce() -> T>(self, f: F) -> Option<T> {
         if likely(self) {
             Some(f())
@@ -305,6 +306,7 @@ impl LikelyBool for bool {
         }
     }
 
+    #[inline]
     fn then_unlikely<T, F: FnOnce() -> T>(self, f: F) -> Option<T> {
         if unlikely(self) {
             Some(f())
@@ -354,18 +356,23 @@ fn apply_opt_unlikely<V, R, FOk: FnOnce(V) -> R, FErr: FnOnce() -> R>(
 impl<T> LikelyOption for Option<T> {
     type Value = T;
 
+    #[inline(always)]
     fn and_likely<U>(self, res: Option<U>) -> Option<U> {
         apply_opt_likely(self, |_| res, || None)
     }
+    #[inline(always)]
     fn and_unlikely<U>(self, res: Option<U>) -> Option<U> {
         apply_opt_unlikely(self, |_| res, || None)
     }
+    #[inline]
     fn and_then_likely<U, F: FnOnce(Self::Value) -> Option<U>>(self, f: F) -> Option<U> {
         apply_opt_likely(self, |v| f(v), || None)
     }
+    #[inline]
     fn and_then_unlikely<U, F: FnOnce(Self::Value) -> Option<U>>(self, f: F) -> Option<U> {
         apply_opt_unlikely(self, |v| f(v), || None)
     }
+    #[inline]
     fn filter_likely<P: FnOnce(&T) -> bool>(self, predicate: P) -> Option<T> {
         apply_opt_likely(
             self,
@@ -373,6 +380,7 @@ impl<T> LikelyOption for Option<T> {
             || None,
         )
     }
+    #[inline]
     fn filter_unlikely<P: FnOnce(&T) -> bool>(self, predicate: P) -> Option<T> {
         apply_opt_unlikely(
             self,
@@ -380,12 +388,15 @@ impl<T> LikelyOption for Option<T> {
             || None,
         )
     }
+    #[inline(always)]
     fn get_or_insert_likely(&mut self, value: Self::Value) -> &mut Self::Value {
         self.get_or_insert_with_likely(|| value)
     }
+    #[inline(always)]
     fn get_or_insert_unlikely(&mut self, value: Self::Value) -> &mut Self::Value {
         self.get_or_insert_with_unlikely(|| value)
     }
+    #[inline]
     fn get_or_insert_with_likely<F: FnOnce() -> T>(&mut self, f: F) -> &mut Self::Value {
         if likely(self.is_some()) {
             match self {
@@ -405,6 +416,7 @@ impl<T> LikelyOption for Option<T> {
             }
         }
     }
+    #[inline]
     fn get_or_insert_with_unlikely<F: FnOnce() -> T>(&mut self, f: F) -> &mut Self::Value {
         if unlikely(self.is_some()) {
             match self {
@@ -424,19 +436,24 @@ impl<T> LikelyOption for Option<T> {
             }
         }
     }
+    #[inline]
     fn map_likely<U, F: FnOnce(Self::Value) -> U>(self, f: F) -> Option<U> {
         apply_opt_likely(self, |v| Some(f(v)), || None)
     }
 
+    #[inline]
     fn map_unlikely<U, F: FnOnce(Self::Value) -> U>(self, f: F) -> Option<U> {
         apply_opt_unlikely(self, |v| Some(f(v)), || None)
     }
+    #[inline]
     fn map_or_likely<U, F: FnOnce(Self::Value) -> U>(self, default: U, f: F) -> U {
         apply_opt_likely(self, |v| f(v), || default)
     }
+    #[inline]
     fn map_or_unlikely<U, F: FnOnce(Self::Value) -> U>(self, default: U, f: F) -> U {
         apply_opt_unlikely(self, |v| f(v), || default)
     }
+    #[inline]
     fn map_or_else_likely<U, D: FnOnce() -> U, F: FnOnce(Self::Value) -> U>(
         self,
         default: D,
@@ -444,6 +461,7 @@ impl<T> LikelyOption for Option<T> {
     ) -> U {
         apply_opt_likely(self, |v| f(v), || default())
     }
+    #[inline]
     fn map_or_else_unlikely<U, D: FnOnce() -> U, F: FnOnce(Self::Value) -> U>(
         self,
         default: D,
@@ -451,27 +469,35 @@ impl<T> LikelyOption for Option<T> {
     ) -> U {
         apply_opt_unlikely(self, |v| f(v), || default())
     }
+    #[inline(always)]
     fn or_likely(self, b: Self) -> Self {
         apply_opt_likely(self, |v| Some(v), || b)
     }
+    #[inline(always)]
     fn or_unlikely(self, b: Self) -> Self {
         apply_opt_unlikely(self, |v| Some(v), || b)
     }
+    #[inline]
     fn or_else_likely<F: FnOnce() -> Self>(self, b: F) -> Self {
         apply_opt_likely(self, |v| Some(v), || b())
     }
+    #[inline]
     fn or_else_unlikely<F: FnOnce() -> Self>(self, b: F) -> Self {
         apply_opt_unlikely(self, |v| Some(v), || b())
     }
+    #[inline(always)]
     fn unwrap_or_likely(self, d: Self::Value) -> Self::Value {
         apply_opt_likely(self, |v| v, || d)
     }
+    #[inline(always)]
     fn unwrap_or_unlikely(self, d: Self::Value) -> Self::Value {
         apply_opt_unlikely(self, |v| v, || d)
     }
+    #[inline]
     fn unwrap_or_else_likely<F: FnOnce() -> Self::Value>(self, b: F) -> Self::Value {
         apply_opt_likely(self, |v| v, || b())
     }
+    #[inline]
     fn unwrap_or_else_unlikely<F: FnOnce() -> Self::Value>(self, b: F) -> Self::Value {
         apply_opt_unlikely(self, |v| v, || b())
     }
@@ -518,36 +544,47 @@ impl<V, E> LikelyResult for Result<V, E> {
     type Value = V;
     type Error = E;
 
+    #[inline(always)]
     fn and_likely<U>(self, res: Result<U, E>) -> Result<U, E> {
         apply_res_likely(self, |_| res, |e| Err(e))
     }
+    #[inline(always)]
     fn and_unlikely<U>(self, res: Result<U, E>) -> Result<U, E> {
         apply_res_unlikely(self, |_| res, |e| Err(e))
     }
+    #[inline]
     fn and_then_likely<U, F: FnOnce(Self::Value) -> Result<U, E>>(self, f: F) -> Result<U, E> {
         apply_res_likely(self, |v| f(v), |e| Err(e))
     }
+    #[inline]
     fn and_then_unlikely<U, F: FnOnce(Self::Value) -> Result<U, E>>(self, f: F) -> Result<U, E> {
         apply_res_unlikely(self, |v| f(v), |e| Err(e))
     }
+    #[inline]
     fn map_likely<U, F: FnOnce(Self::Value) -> U>(self, f: F) -> Result<U, E> {
         apply_res_likely(self, |v| Ok(f(v)), |e| Err(e))
     }
+    #[inline]
     fn map_unlikely<U, F: FnOnce(Self::Value) -> U>(self, f: F) -> Result<U, E> {
         apply_res_unlikely(self, |v| Ok(f(v)), |e| Err(e))
     }
+    #[inline]
     fn map_err_likely<U, F: FnOnce(E) -> U>(self, f: F) -> Result<V, U> {
         apply_res_likely(self, |v| Ok(v), |e| Err(f(e)))
     }
+    #[inline]
     fn map_err_unlikely<U, F: FnOnce(E) -> U>(self, f: F) -> Result<V, U> {
         apply_res_unlikely(self, |v| Ok(v), |e| Err(f(e)))
     }
+    #[inline]
     fn map_or_likely<U, F: FnOnce(Self::Value) -> U>(self, default: U, f: F) -> U {
         apply_res_likely(self, |v| f(v), |_| default)
     }
+    #[inline]
     fn map_or_unlikely<U, F: FnOnce(Self::Value) -> U>(self, default: U, f: F) -> U {
         apply_res_unlikely(self, |v| f(v), |_| default)
     }
+    #[inline]
     fn map_or_else_likely<U, D: FnOnce(Self::Error) -> U, F: FnOnce(Self::Value) -> U>(
         self,
         default: D,
@@ -555,6 +592,7 @@ impl<V, E> LikelyResult for Result<V, E> {
     ) -> U {
         apply_res_likely(self, |v| f(v), |e| default(e))
     }
+    #[inline]
     fn map_or_else_unlikely<U, D: FnOnce(Self::Error) -> U, F: FnOnce(Self::Value) -> U>(
         self,
         default: D,
@@ -562,30 +600,38 @@ impl<V, E> LikelyResult for Result<V, E> {
     ) -> U {
         apply_res_unlikely(self, |v| f(v), |e| default(e))
     }
+    #[inline(always)]
     fn unwrap_or_likely(self, default: V) -> V {
         apply_res_likely(self, |v| v, |_| default)
     }
+    #[inline(always)]
     fn unwrap_or_unlikely(self, default: V) -> V {
         apply_res_unlikely(self, |v| v, |_| default)
     }
+    #[inline]
     fn unwrap_or_else_likely<F: FnOnce(Self::Error) -> Self::Value>(self, op: F) -> V {
         apply_res_likely(self, |v| v, |e| op(e))
     }
+    #[inline]
     fn unwrap_or_else_unlikely<F: FnOnce(Self::Error) -> Self::Value>(self, op: F) -> V {
         apply_res_unlikely(self, |v| v, |e| op(e))
     }
+    #[inline]
     fn or_likely<F>(self, res: Result<Self::Value, F>) -> Result<Self::Value, F> {
         apply_res_likely(self, |v| Ok(v), |_| res)
     }
+    #[inline]
     fn or_unlikely<F>(self, res: Result<Self::Value, F>) -> Result<Self::Value, F> {
         apply_res_unlikely(self, |v| Ok(v), |_| res)
     }
+    #[inline]
     fn or_else_likely<F: FnOnce(Self::Error) -> Result<Self::Value, F>>(
         self,
         op: F,
     ) -> Result<Self::Value, F> {
         apply_res_likely(self, |v| Ok(v), |e| op(e))
     }
+    #[inline]
     fn or_else_unlikely<F: FnOnce(Self::Error) -> Result<Self::Value, F>>(
         self,
         op: F,
