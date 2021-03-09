@@ -57,7 +57,6 @@ pub use core::intrinsics::{likely, unlikely};
 
 use core::hint::unreachable_unchecked;
 
-
 #[cfg(not(feature = "nightly"))]
 #[inline(always)]
 #[const_fn("1.52")]
@@ -595,71 +594,43 @@ impl<V, E> LikelyResult for Result<V, E> {
     }
 }
 
-//extern "C" {
-//    fn func1(_:u32,_:u32) -> u32;
-//    fn func2(_:u32,_:u32) -> u32;
-//}
-//
-//#[inline(never)]
-//pub fn my_function1(a:u32,b:u32,c:u32) -> u32 {
-//    if_likely!( a<b =>  {
-//        unsafe{func1(a,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
-//#[inline(never)]
-//pub fn my_function2(a:u32, b:u32,c:u32) -> u32 {
-//    if_unlikely!( a<b =>  {
-//        unsafe{func1(a,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
-//#[inline(never)]
-//pub fn my_function3(a:Option<u32>,b:u32,c:u32) -> u32 {
-//    if_likely!( let Some(_a) = a =>  {
-//        unsafe{func1(_a,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
-//#[inline(never)]
-//pub fn my_function4(a:Option<u32>, b:u32,c:u32) -> u32 {
-//    if_unlikely!( let Some(_a) = a =>  {
-//        unsafe{func1(_a,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
-
-//pub fn my_function11(a: &Option<u32>,b:u32,c:u32) -> u32 {
-//    if let Some(_v) = a {
-//        unsafe{func1(*_v,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    }
-//}
-//pub fn my_function2(b:u32, a: Option<u32>,c:u32) -> u32 {
-//    if_unlikely!(let Some(_v) = a =>  {
-//        unsafe{func1(_v,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
-
-//pub fn my_function20(b:u32, c: u32,a: Option<u32>) -> u32 {
-//    if let Some(_v) = a {
-//        unsafe{func1(_v,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    }
-//}
-//
-//pub fn my_function21(b:u32, c: u32,a: Option<u32>) -> u32 {
-//    if_unlikely!(let Some(_v) = a => {
-//        unsafe{func1(_v,b)}
-//    } else {
-//        unsafe{func2(b,c)}
-//    })
-//}
+#[cfg(feature = "check_assembly")]
+pub mod check_assembly {
+    extern "C" {
+        fn func1(_:u32,_:u32) -> u32;
+        fn func2(_:u32,_:u32) -> u32;
+    }
+    
+    #[inline(never)]
+    pub fn my_function1(a:u32,b:u32,c:u32) -> u32 {
+        if_likely!( a<b =>  {
+            unsafe{func1(a,b)}
+        } else {
+            unsafe{func2(b,c)}
+        })
+    }
+    #[inline(never)]
+    pub fn my_function2(a:u32, b:u32,c:u32) -> u32 {
+        if_unlikely!( a<b =>  {
+            unsafe{func1(a,b)}
+        } else {
+            unsafe{func2(b,c)}
+        })
+    }
+    #[inline(never)]
+    pub fn my_function3(a:Option<u32>,b:u32,c:u32) -> u32 {
+        if_likely!( let Some(_a) = a =>  {
+            unsafe{func1(_a,b)}
+        } else {
+            unsafe{func2(b,c)}
+        })
+    }
+    #[inline(never)]
+    pub fn my_function4(a:Option<u32>, b:u32,c:u32) -> u32 {
+        if_unlikely!( let Some(_a) = a =>  {
+            unsafe{func1(_a,b)}
+        } else {
+            unsafe{func2(b,c)}
+        })
+    }
+}

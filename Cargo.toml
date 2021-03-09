@@ -4,10 +4,15 @@ version = "0.1.0"
 authors = ["Olivier Kannengieser <okannen@gmail.com>"]
 edition = "2018"
 description = "likely and unlikely compiler hints in stable rust"
-keywords = ["no_std","utility",""]
+keywords = ["optimization","hint","likely","intrinsics","performance"]
 categories = ["no-std","rust-patterns","hardware-support"]
-repository = "https://gitlab.com/okannen/static_init"
+repository = "https://gitlab.com/okannen/likely"
 license = "MIT OR Apache-2.0"
+
+[features]
+#dev only: used to check the hint is correct (cargo rustc --features check_assembly --lib -- --emit=asm).
+check_assembly = []
+default = []
 
 [dependencies]
 const_fn = "0.4"
