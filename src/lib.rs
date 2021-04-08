@@ -10,6 +10,16 @@
 
 //! This crates brings [likely](core::intrinsics::likely) 
 //! and [unlikely](core::intrinsics::unlikely) branch prediction hints to stable rust
+//!
+//! Likelyness hint only affects static branch prediction. So a good likelyness indication
+//! is the one that indicates the likelyness a branch will be taken when the condition has not been executed
+//! since a relatively long time. Profile measurments are very bad indicator on weither to use likely hint
+//! or unlikely hint for a given branching statement.
+//!
+//! The fact it only affects the static branch predictor makes likely-hood optimizations extremely difficult to benchmark.
+//! Indeed, all micro-benchmark needs to loop over the benchmarked code in order to
+//! have an accurate timing. But since we loop, the branch predictor use its dynamic prediction
+//! ability and the likely-hood ness hint is not used. 
 //! ```
 //! use likely_stable::{likely,unlikely};
 //! use rand::random;
