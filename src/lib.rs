@@ -8,7 +8,7 @@
 #![no_std]
 #![cfg_attr(nightly, feature(core_intrinsics))]
 
-//! This crates brings [likely](core::intrinsics::likely) 
+//! This crates brings [likely](core::intrinsics::likely)
 //! and [unlikely](core::intrinsics::unlikely) branch prediction hints to stable rust
 //!
 //! Likelyness hint only affects static branch prediction. So a good likelyness indication
@@ -19,7 +19,7 @@
 //! The fact it only affects the static branch predictor makes likely-hood optimizations extremely difficult to benchmark.
 //! Indeed, all micro-benchmark needs to loop over the benchmarked code in order to
 //! have an accurate timing. But since we loop, the branch predictor use its dynamic prediction
-//! ability and the likely-hood ness hint is not used. 
+//! ability and the likely-hood ness hint is not used.
 //! ```
 //! use likely_stable::{likely,unlikely};
 //! use rand::random;
@@ -191,9 +191,9 @@ pub trait LikelyResult: Sized {
 /// ```
 /// use likely_stable::if_likely;
 /// use rand::random;
-/// 
+///
 /// let v = Some(random()).filter(|v:&i32| *v > 10);
-/// 
+///
 /// if_likely!{let Some(v) = v => {
 ///     println!("likely!")
 /// } else {
@@ -219,7 +219,7 @@ macro_rules! if_likely {
     (let $v:pat = $cond:expr => $e:block) => {
        {
        let __cond_expr = $cond;
-       if $crate::likely(if let $v = &__cond_expr { true } else {false}) {
+       if $crate::likely(match &__cond_expr { #[allow(unused_variables)] $v => true, #[allow(unreachable_patterns)] _ => false }) {
            if let $v = __cond_expr
                $e
             else {
@@ -233,7 +233,7 @@ macro_rules! if_likely {
     (let $v:pat = $cond:expr => $e:block else $o:block) => {
        {
        let __cond_expr = $cond;
-       if $crate::likely( if  let $v = &__cond_expr { true } else {false}) {
+       if $crate::likely(match &__cond_expr { #[allow(unused_variables)] $v => true, #[allow(unreachable_patterns)] _ => false }) {
            if let $v = __cond_expr
                $e
             else {
@@ -254,9 +254,9 @@ macro_rules! if_likely {
 /// ```
 /// use likely_stable::if_unlikely;
 /// use rand::random;
-/// 
+///
 /// let v = Some(random()).filter(|v:&i32| *v > 10);
-/// 
+///
 /// if_unlikely!{let None = v => {
 ///     println!("unlikely!")
 /// } else {
@@ -282,7 +282,7 @@ macro_rules! if_unlikely {
     (let $v:pat = $cond:expr => $e:block) => {
        {
        let __cond_expr = $cond;
-       if $crate::unlikely(if let $v = &__cond_expr { true } else {false}) {
+       if $crate::unlikely(match &__cond_expr { #[allow(unused_variables)] $v => true, #[allow(unreachable_patterns)] _ => false }) {
            if let $v = __cond_expr
                $e
             else {
@@ -296,7 +296,7 @@ macro_rules! if_unlikely {
     (let $v:pat = $cond:expr => $e:block else $o:block) => {
        {
        let __cond_expr = $cond;
-       if $crate::unlikely( if  let $v = &__cond_expr { true } else {false}) {
+       if $crate::unlikely(match &__cond_expr { #[allow(unused_variables)] $v => true, #[allow(unreachable_patterns)] _ => false }) {
            if let $v = __cond_expr
                $e
             else {
@@ -337,13 +337,13 @@ fn apply_opt_likely<V, R, FOk: FnOnce(V) -> R, FErr: FnOnce() -> R>(
     ferr: FErr,
 ) -> R {
     if likely(this.is_some()) {
-        //SAFETY: is_some() does not mutate the option 
+        //SAFETY: is_some() does not mutate the option
         match this {
             Some(v) => fok(v),
             None => unsafe { unreachable_unchecked() },
         }
     } else {
-        //SAFETY: is_some() does not mutate the option 
+        //SAFETY: is_some() does not mutate the option
         match this {
             None => ferr(),
             Some(_) => unsafe { unreachable_unchecked() },
@@ -357,13 +357,13 @@ fn apply_opt_unlikely<V, R, FOk: FnOnce(V) -> R, FErr: FnOnce() -> R>(
     ferr: FErr,
 ) -> R {
     if unlikely(this.is_some()) {
-        //SAFETY: is_some() does not mutate the option 
+        //SAFETY: is_some() does not mutate the option
         match this {
             Some(v) => fok(v),
             None => unsafe { unreachable_unchecked() },
         }
     } else {
-        //SAFETY: is_some() does not mutate the option 
+        //SAFETY: is_some() does not mutate the option
         match this {
             None => ferr(),
             Some(_) => unsafe { unreachable_unchecked() },
@@ -417,7 +417,7 @@ impl<T> LikelyOption for Option<T> {
     #[inline]
     fn get_or_insert_with_likely<F: FnOnce() -> T>(&mut self, f: F) -> &mut Self::Value {
         if likely(self.is_some()) {
-            //SAFETY: is_some() does not mutate the option 
+            //SAFETY: is_some() does not mutate the option
             match self {
                 Some(v) => v,
                 None => unsafe { unreachable_unchecked() },
@@ -426,13 +426,13 @@ impl<T> LikelyOption for Option<T> {
             match self {
                 None => {
                     *self = Some(f());
-                    //SAFETY: is_some() does not mutate the option 
+                    //SAFETY: is_some() does not mutate the option
                     match self {
                         Some(v) => v,
                         None => unsafe { unreachable_unchecked() },
                     }
                 }
-                //SAFETY: is_some() does not mutate the option 
+                //SAFETY: is_some() does not mutate the option
                 Some(_) => unsafe { unreachable_unchecked() },
             }
         }
@@ -440,13 +440,13 @@ impl<T> LikelyOption for Option<T> {
     #[inline]
     fn get_or_insert_with_unlikely<F: FnOnce() -> T>(&mut self, f: F) -> &mut Self::Value {
         if unlikely(self.is_some()) {
-            //SAFETY: is_some() does not mutate the option 
+            //SAFETY: is_some() does not mutate the option
             match self {
                 Some(v) => v,
                 None => unsafe { unreachable_unchecked() },
             }
         } else {
-            //SAFETY: is_some() does not mutate the option 
+            //SAFETY: is_some() does not mutate the option
             match self {
                 None => {
                     *self = Some(f());
@@ -533,13 +533,13 @@ fn apply_res_likely<V, E, R, FOk: FnOnce(V) -> R, FErr: FnOnce(E) -> R>(
     ferr: FErr,
 ) -> R {
     if likely(this.is_ok()) {
-        //SAFETY: is_ok() does not mutate the option 
+        //SAFETY: is_ok() does not mutate the option
         match this {
             Ok(v) => fok(v),
             Err(_) => unsafe { unreachable_unchecked() },
         }
     } else {
-        //SAFETY: is_ok() does not mutate the option 
+        //SAFETY: is_ok() does not mutate the option
         match this {
             Err(e) => ferr(e),
             Ok(_) => unsafe { unreachable_unchecked() },
@@ -553,13 +553,13 @@ fn apply_res_unlikely<V, E, R, FOk: FnOnce(V) -> R, FErr: FnOnce(E) -> R>(
     ferr: FErr,
 ) -> R {
     if unlikely(this.is_ok()) {
-        //SAFETY: is_ok() does not mutate the option 
+        //SAFETY: is_ok() does not mutate the option
         match this {
             Ok(v) => fok(v),
             Err(_) => unsafe { unreachable_unchecked() },
         }
     } else {
-        //SAFETY: is_ok() does not mutate the option 
+        //SAFETY: is_ok() does not mutate the option
         match this {
             Err(e) => ferr(e),
             Ok(_) => unsafe { unreachable_unchecked() },
@@ -670,10 +670,10 @@ impl<V, E> LikelyResult for Result<V, E> {
 #[cfg(feature = "check_assembly")]
 /// # How to check the resulting assembly.
 ///
-/// The compiler will place the branch that is the 
+/// The compiler will place the branch that is the
 /// most likely just branching instruction that depend
 /// on the condition
-/// 
+///
 /// To look at the assembly:
 ///
 /// ```sh
@@ -691,34 +691,34 @@ impl<V, E> LikelyResult for Result<V, E> {
 /// `#[inline(never)]`.
 pub mod check_assembly {
     extern "C" {
-        fn func1(_:u32,_:u32) -> u32;
-        fn func2(_:u32,_:u32) -> u32;
+        fn func1(_: u32, _: u32) -> u32;
+        fn func2(_: u32, _: u32) -> u32;
 
         #[cold]
-        fn ext_func_cold(_:u32,_:u32) -> u32;
-        fn ext_func_hot(_:u32,_:u32) -> u32;
+        fn ext_func_cold(_: u32, _: u32) -> u32;
+        fn ext_func_hot(_: u32, _: u32) -> u32;
     }
 
     #[cold]
-    fn inlinable_func_cold(a:u32,b:u32) -> u32 {
-       unsafe{func1(a,b) }
+    fn inlinable_func_cold(a: u32, b: u32) -> u32 {
+        unsafe { func1(a, b) }
     }
-    fn inlinable_func_hot_a(a:u32,b:u32) -> u32 {
-       unsafe{func2(a,b) }
+    fn inlinable_func_hot_a(a: u32, b: u32) -> u32 {
+        unsafe { func2(a, b) }
     }
 
     #[cold]
     #[inline(never)]
-    fn inline_never_func_cold(a:u32,b:u32) -> u32 {
-       unsafe{func1(a,b) }
+    fn inline_never_func_cold(a: u32, b: u32) -> u32 {
+        unsafe { func1(a, b) }
     }
     #[inline(never)]
-    fn inline_never_func_hot(a:u32,b:u32) -> u32 {
-       unsafe{func2(a,b) }
+    fn inline_never_func_hot(a: u32, b: u32) -> u32 {
+        unsafe { func2(a, b) }
     }
-   
+
     #[inline(never)]
-    pub fn check_if_likely_1(a:u32,b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_1(a: u32, b: u32, c: u32) -> u32 {
         if_likely!( a<b =>  {
             unsafe{func1(a,b)}//non jumping branch => Ok
         } else {
@@ -726,7 +726,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_likely_2(a:u32,b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_2(a: u32, b: u32, c: u32) -> u32 {
         if_likely!( a<b =>  {
             unsafe{func2(b,c)}//non jumping branch => Ok
         } else {
@@ -734,7 +734,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_unlikely_2(a:u32, b:u32,c:u32) -> u32 {
+    pub fn check_if_unlikely_2(a: u32, b: u32, c: u32) -> u32 {
         if_unlikely!( a<b =>  {
             unsafe{func1(a,b)}
         } else {
@@ -742,7 +742,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_unlikely_1(a:u32, b:u32,c:u32) -> u32 {
+    pub fn check_if_unlikely_1(a: u32, b: u32, c: u32) -> u32 {
         if_unlikely!( a<b =>  {
             unsafe{func2(b,c)}
         } else {
@@ -750,7 +750,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_likely_let_1(a:Option<u32>,b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_let_1(a: Option<u32>, b: u32, c: u32) -> u32 {
         if_likely!( let Some(_a) = a =>  {
             unsafe{func1(_a,b)}//non jumping branch => Ok
         } else {
@@ -758,7 +758,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_likely_let_2(a:Option<u32>,b:u32,c:u32) -> u32 {
+    pub fn check_if_likely_let_2(a: Option<u32>, b: u32, c: u32) -> u32 {
         if_likely!( let Some(_a) = a =>  {
             unsafe{func2(_a,b)}//non jumping branch => Ok
         } else {
@@ -766,7 +766,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_unlikely_let_2(a:Option<u32>, b:u32,c:u32) -> u32 {
+    pub fn check_if_unlikely_let_2(a: Option<u32>, b: u32, c: u32) -> u32 {
         if_unlikely!( let Some(_a) = a =>  {
             unsafe{func1(_a,b)}
         } else {
@@ -774,7 +774,7 @@ pub mod check_assembly {
         })
     }
     #[inline(never)]
-    pub fn check_if_unlikely_let_1(a:Option<u32>, b:u32,c:u32) -> u32 {
+    pub fn check_if_unlikely_let_1(a: Option<u32>, b: u32, c: u32) -> u32 {
         if_unlikely!( let Some(_a) = a =>  {
             unsafe{func2(_a,b)}
         } else {
@@ -784,56 +784,56 @@ pub mod check_assembly {
 
     //Here it looks like cold may work ...
     #[inline(never)]
-    pub fn check_ext_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
-        if a<b  {
-            unsafe{ext_func_cold(a,b)}
+    pub fn check_ext_func_cold_1(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            unsafe { ext_func_cold(a, b) }
         } else {
-            unsafe{ext_func_hot(b,c)}//non jumping branch => Ok
+            unsafe { ext_func_hot(b, c) } //non jumping branch => Ok
         }
     }
     //Here it looks like cold may work ...
     #[inline(never)]
-    pub fn check_ext_func_cold_2(a:u32,b:u32,c:u32) ->u32 {
-        if a<b  {
-            unsafe{ext_func_hot(b,c)}//non jumping branch => Ok
+    pub fn check_ext_func_cold_2(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            unsafe { ext_func_hot(b, c) } //non jumping branch => Ok
         } else {
-            unsafe{ext_func_cold(a,b)}
+            unsafe { ext_func_cold(a, b) }
         }
     }
 
     // but coldness is not preserved if the fonctions is inlined
     #[inline(never)]
-    pub fn check_inlinable_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
-        if a<b  {
-            inlinable_func_cold(a,b)//non jumping branch => NOT OK
+    pub fn check_inlinable_func_cold_1(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            inlinable_func_cold(a, b) //non jumping branch => NOT OK
         } else {
-            inlinable_func_hot_a(b,c)
+            inlinable_func_hot_a(b, c)
         }
     }
     #[inline(never)]
-    pub fn check_inlinable_func_cold_2(a:u32,b:u32,c:u32) -> u32{
-        if a<b  {
-            inlinable_func_hot_a(b,c)//non jumping branch => Ok
+    pub fn check_inlinable_func_cold_2(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            inlinable_func_hot_a(b, c) //non jumping branch => Ok
         } else {
-            inlinable_func_cold(a,b)
+            inlinable_func_cold(a, b)
         }
     }
 
     // coldness only work for non inlined functions
     #[inline(never)]
-    pub fn check_non_inlinable_func_cold_1(a:u32,b:u32,c:u32) ->u32 {
-        if a<b  {
-            inline_never_func_cold(a,b)
+    pub fn check_non_inlinable_func_cold_1(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            inline_never_func_cold(a, b)
         } else {
-            inline_never_func_hot(b,c)//non jumping branch => Ok
+            inline_never_func_hot(b, c) //non jumping branch => Ok
         }
     }
     #[inline(never)]
-    pub fn check_non_inlinable_func_cold_2(a:u32,b:u32,c:u32) -> u32{
-        if a<b  {
-            inline_never_func_hot(b,c)//non jumping branch => Ok
+    pub fn check_non_inlinable_func_cold_2(a: u32, b: u32, c: u32) -> u32 {
+        if a < b {
+            inline_never_func_hot(b, c) //non jumping branch => Ok
         } else {
-            inline_never_func_cold(a,b)
+            inline_never_func_cold(a, b)
         }
     }
 }
